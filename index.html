@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Bus Manager Nusantara</title>
+<style>
+  :root{
+    --bg:#08131f; --card:rgba(255,255,255,.055); --cardb:rgba(255,255,255,.09);
+    --text:#e8f1fb; --muted:#8fa6bd;
+    --green:#34d399; --red:#f87171; --amber:#fbbf24; --blue:#38bdf8; --violet:#a78bfa;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{background:#08131f}
+  body{
+    background:radial-gradient(1000px 460px at 50% -120px,#0c4a6e66,transparent),
+               radial-gradient(700px 400px at 115% 110%,#1e3a8a55,transparent),var(--bg);
+    color:var(--text); font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    max-width:480px; margin:0 auto; min-height:100vh; padding-bottom:90px; user-select:none;
+  }
+  header{
+    position:sticky; top:0; z-index:20; overflow:hidden;
+    background:linear-gradient(135deg,#075985 0%,#1e3a8a 55%,#312e81 100%);
+    padding:14px 16px 13px; border-radius:0 0 22px 22px; box-shadow:0 10px 30px rgba(0,0,0,.5);
+  }
+  header::before{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;
+    background:repeating-linear-gradient(90deg,#fbbf24 0 22px,#0f172a 22px 44px);
+    animation:road 1.2s linear infinite;opacity:.85}
+  @keyframes road{to{transform:translateX(-44px)}}
+  .hdr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .logo{font-weight:800;font-size:16px;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+  .rankpill{font-size:11px;font-weight:700;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);padding:4px 10px;border-radius:20px}
+  .hdr-mid{display:flex;justify-content:space-between;align-items:flex-end}
+  .money{font-size:24px;font-weight:800;color:#6ee7b7;text-shadow:0 2px 10px rgba(52,211,153,.3)}
+  .clock{font-size:12px;color:#bae6fd;text-align:right}
+  .hdr-bar{display:flex;gap:8px;margin-top:9px;font-size:11px}
+  .pill{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);padding:4px 9px;border-radius:9px;white-space:nowrap}
+  .pill b{color:#fff}
+  main{padding:13px 13px 8px}
+  .card{background:var(--card);border:1px solid var(--cardb);border-radius:16px;padding:13px;margin-bottom:11px;backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.25)}
+  .card h3{font-size:14.5px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .sub{color:var(--muted);font-size:11.5px}
+  .row{display:flex;justify-content:space-between;font-size:12.5px;margin:5px 0;color:var(--muted);gap:8px}
+  .row span{flex-shrink:0}
+  .row b{color:var(--text);font-weight:600;text-align:right}
+  .btn{display:block;width:100%;border:none;border-radius:12px;padding:11px;font-size:13.5px;font-weight:700;cursor:pointer;margin-top:9px;color:#04110c;background:linear-gradient(135deg,#34d399,#059669);box-shadow:0 4px 14px rgba(52,211,153,.25)}
+  .btn:active{transform:scale(.97)}
+  .btn.blue{background:linear-gradient(135deg,#38bdf8,#0369a1);color:#fff;box-shadow:0 4px 14px rgba(56,189,248,.25)}
+  .btn.amber{background:linear-gradient(135deg,#fbbf24,#d97706);color:#1c1204}
+  .btn.red{background:linear-gradient(135deg,#f87171,#b91c1c);color:#fff}
+  .btn.violet{background:linear-gradient(135deg,#a78bfa,#6d28d9);color:#fff}
+  .btn:disabled{background:#334155;color:#7c889c;box-shadow:none;cursor:not-allowed}
+  .btn.small{width:auto;display:inline-block;padding:7px 12px;font-size:11.5px;margin:4px 4px 0 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .statbox{background:rgba(0,0,0,.25);border-radius:11px;padding:9px}
+  .statbox .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .statbox .val{font-size:15px;font-weight:700;margin-top:2px}
+  .badge{font-size:10px;padding:2.5px 7px;border-radius:7px;font-weight:800;display:inline-block}
+  .ok{background:#052e16;color:#4ade80} .warn{background:#451a03;color:#fbbf24}
+  .bad{background:#450a0a;color:#fca5a5} .info{background:#0c2a4d;color:#7dd3fc}
+  .vio{background:#2e1065;color:#c4b5fd}
+  .progress{height:9px;background:rgba(0,0,0,.35);border-radius:5px;overflow:hidden;margin:8px 0 2px}
+  .progress>div{height:100%;border-radius:5px;background:repeating-linear-gradient(45deg,#38bdf8 0 10px,#0369a1 10px 20px);background-size:28px 28px;transition:width .4s linear;animation:stripes 1s linear infinite}
+  @keyframes stripes{to{background-position:28px 0}}
+  .empty{text-align:center;color:var(--muted);font-size:12.5px;padding:24px 10px;line-height:1.5}
+  .route{border:1px solid rgba(255,255,255,.08);border-radius:13px;padding:11px;margin-bottom:9px;background:rgba(255,255,255,.03)}
+  .route.done{opacity:.55}
+  .route .top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
+  .route .line{font-size:15px;font-weight:700}
+  .toast{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:99;opacity:0;transition:opacity .3s;pointer-events:none;width:90%;max-width:430px;text-align:center}
+  .toast div{display:inline-block;background:#052e16;color:#6ee7b7;border:1px solid #14532d;padding:9px 16px;border-radius:12px;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .toast.show{opacity:1}
+  .toast.bad div{background:#450a0a;color:#fca5a5;border-color:#7f1d1d}
+  #modal{position:fixed;inset:0;background:rgba(5,8,18,.75);z-index:50;display:none;align-items:flex-end;justify-content:center}
+  #modal.open{display:flex}
+  #modal .sheet{background:#101c33;border:1px solid #243a5e;border-radius:22px 22px 0 0;width:100%;max-width:480px;max-height:84vh;overflow-y:auto;padding:16px}
+  #modal h3{font-size:15px;margin-bottom:10px;display:flex;justify-content:space-between}
+  #modal .close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer}
+  .pick{border:1px solid #243a5e;border-radius:13px;padding:11px;margin-bottom:9px;cursor:pointer;background:rgba(255,255,255,.03)}
+  .pick:active{background:rgba(56,189,248,.12)}
+  .pick.dis{opacity:.45;cursor:not-allowed}
+  .logitem{font-size:12px;color:var(--muted);padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  #mapwrap{background:linear-gradient(180deg,#081a33,#0d2745);border-radius:16px;border:1px solid #1e4d7a;overflow:hidden;margin-bottom:11px}
+  #mapwrap svg{display:block;width:100%}
+  nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:#0d1b2e;border-top:1px solid #1e3a5e;z-index:30}
+nav button{background:none;border:none;color:#8fa6bd;padding:10px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-weight:600}
+nav button.active{color:#6ee7b7}
+nav .ic{font-size:17px;line-height:1}
+.maplegend{display:flex;gap:10px;font-size:10px;color:#9db8d9;padding:8px 12px;border-top:1px solid #1e4d7a;flex-wrap:wrap}
+  .pulse{animation:pulse 1.6s ease-out infinite}
+  @keyframes pulse{0%{opacity:.9}70%{opacity:.15}100%{opacity:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-top">
+    <div class="logo">🚌 BUS MANAGER NUSANTARA</div>
+    <div class="rankpill" id="rank">Operator Kecil</div>
+  </div>
+  <div class="hdr-mid">
+    <div class="money">Rp <span id="money">0</span></div>
+    <div class="clock">Hari <span id="day">1</span> · <span id="clock">06:00</span><br><span style="color:#bae6fd">⭐ <span id="rep">0</span> rep · 🚌 <span id="p-trucks">1</span> bus · 👷 <span id="p-drv">1</span> sopir</span></div>
+  </div>
+  <div class="hdr-bar">
+    <div class="pill">📍 <b id="p-loc">—</b></div>
+    <div class="pill">🚌 Dijalankan <b id="p-run">0</b></div>
+  </div>
+</header>
+<main id="view"></main>
+<div class="toast" id="toast"><div></div></div>
+<div id="modal"><div class="sheet" id="sheet"></div></div>
+<nav>
+  <button data-tab="jadwal" class="active"><span class="ic">🗓️</span>Jadwal</button>
+  <button data-tab="armada"><span class="ic">🚌</span>Armada</button>
+  <button data-tab="peta"><span class="ic">🗺️</span>Peta</button>
+  <button data-tab="kantor"><span class="ic">ℹ️</span>Kantor</button>
+</nav>
+
+<script src="maps.js"></script>
+<script>
+"use strict";
+/* ================= DATA KENDARAAN ================= */
+const MODELS = [
+  {id:"efa",    n:"Efa Trans",        seats:40, price:120e6, eff:1.0, speed:58, tank:170, color:"#a16207", used:true},
+  {id:"bintang",n:"Bintang Deloma",   seats:45, price:140e6, eff:1.1, speed:60, tank:180, color:"#b91c1c", used:true},
+  {id:"adin",   n:"ADi Trans",        seats:50, price:160e6, eff:1.15,speed:64, tank:190, color:"#0f766e"},
+  {id:"aak",    n:"AAK Adisutjipto",  seats:60, price:180e6, eff:1.3, speed:62, tank:200, color:"#1d4ed8"},
+  {id:"sudin",  n:"Sudin",            seats:55, price:200e6, eff:1.35,speed:65, tank:210, color:"#7c3aed"},
+  {id:"lineman",n:"Lineman",          seats:70, price:260e6, eff:1.5, speed:66, tank:240, color:"#1e3a8a"},
+];
+const DRIVER_POOL = ["Pak Budi","Pak Slamet","Pak Joko","Bu Sari","Pak Darto","Pak Wawan","Pak Herman","Bu Ratna","Pak Yusuf","Pak Karta"];
+const RANKS = [[0,"Operator Kecil"],[15,"Regio Jaya"],[40,"Armada Nasional"],[90,"Raja Bus Nusantara"]];
+const FUEL_PRICE = 6650, TOLL_PER_KM = 350;
+const HIRE_COST = 4000000, SERVICE_PER_PT = 500000, FERRY_COST = 400000, FERRY_HOURS = 1;
+const fmt = n => "Rp " + Math.round(n).toLocaleString("id-ID");
+const fmtK = n => n>=1e9?(n/1e9).toFixed(2).replace(".",",")+" M":n>=1e6?(n/1e6).toFixed(1).replace(".",",")+" jt":Math.round(n/1e3)+" rb";
+
+/* ================= STATE ================= */
+let S;
+const SKEY="bus-nusantara-v1";
+function fresh(){
+  return {
+    company:"Nusantara Bus Company", money:220e6, rep:0,
+    day:1, clock:6, nextId:4,
+    buses:[
+      {id:1,model:"efa",cond:95,fuel:120,loc:"jakarta",name:"Bus 01",driver:1,trip:null},
+      {id:2,model:"bintang",cond:90,fuel:110,loc:"bandung",name:"Bus 02",driver:2,trip:null}
+    ],
+    drivers:[
+      {id:1,name:"Pak Budi",skill:1,fatigue:0,trips:0,salary:250000,bus:1},
+      {id:2,name:"Pak Slamet",skill:1,fatigue:0,trips:0,salary:250000,bus:2}
+    ],
+    routes:[], dayTimer:0,
+    stats:{trips:0,km:0,earned:0,riders:0,late:0},
+    msgs:["Selamat datang! Jalankan rute di tab Jadwal untuk memanen penumpang. 🚌"]
+  };
+}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const r=localStorage.getItem(SKEY);if(r){S=JSON.parse(r);return}}catch(e){}S=fresh()}
+load();
+const $=id=>document.getElementById(id);
+const modelOf=id=>MODELS.find(m=>m.id===id);
+const busById=id=>S.buses.find(b=>b.id===id);
+const drvById=id=>S.drivers.find(d=>d.id===id);
+const cityN=k=>CITIES[k].n;
+const isFerry=(a,b)=>CITIES[a].isl!==CITIES[b].isl;
+function dist(a,b){const A=CITIES[a],B=CITIES[b];return Math.max(30,Math.round(Math.hypot(A.x-B.x,A.y-B.y)*1.35))}
+
+/* ================= RUTE HARIAN ================= */
+function genRoutes(){
+  const keys=Object.keys(CITIES);
+  const idle=S.buses.filter(b=>!b.trip && b.driver);
+  const origins=(idle.length? [...new Set(idle.map(b=>b.loc))] : keys);
+  const out=[];
+  const n=6;
+  for(let i=0;i<n;i++){
+    const from=origins[Math.floor(Math.random()*origins.length)];
+    const others=keys.filter(k=>k!==from);
+    const to=others[Math.floor(Math.random()*others.length)];
+    const km=dist(from,to);
+    const demand=Math.round((18+Math.random()*70)/5)*5;
+    const fare=Math.max(6000,Math.round((10000+km*400)/1000)*1000);
+    out.push({id:S.nextId++,from,to,km,demand,fare,done:false,ferry:isFerry(from,to)});
+  }
+  return out;
+}
+function ensureRoutes(){ while(S.routes.length<6) S.routes.push(genRoutes()[0]); }
+
+/* ================= KONSENTRI & PERJALANAN ================= */
+function busCosts(bus,c){
+  const m=modelOf(bus.model);
+  const liters=c.km*m.eff;
+  const fuelCost=liters*FUEL_PRICE;
+  const toll=c.km*TOLL_PER_KM;
+  const ferry=c.ferry?FERRY_COST:0;
+  const drv=bus.driver?drvById(bus.driver):null;
+  const salary=drv?drv.salary:0;
+  return {liters,fuelCost,refuel:fuelCost,toll,ferry,salary,total:fuelCost+toll+ferry+salary};
+}
+function eligRoutes(){
+  // rute yang bisa dijalankan bus siaga di kota asal
+  return S.routes.filter(r=>!r.done && S.buses.some(b=>!b.trip && b.loc===r.from && b.driver && drvById(b.driver).fatigue<90));
+}
+function startRoute(routeId,busId){
+  const r=S.routes.find(x=>x.id===routeId); if(!r) return;
+  const b=busById(busId); if(!b || b.trip) return;
+  if(b.loc!==r.from) return toast("Bus bukan di kota asal rute!",1);
+  if(!b.driver) return toast("Bus butuh sopir!",1);
+  const drv=drvById(b.driver);
+  if(drv.fatigue>=90) return toast("Sopir terlalu lelah! Istirahat dulu.",1);
+  if(b.cond<15) return toast("Kondisi bus buruk! Servis dulu.",1);
+  const cost=busCosts(b,r);
+  if(S.money<cost.total) return toast("Kas tidak cukup untuk biaya berangkat ("+fmt(cost.total)+")!",1);
+  const m=modelOf(b.model);
+  const hours=Math.max(1,(r.km/m.speed)*(r.ferry?1+FERRY_HOURS/ (r.km/m.speed):1));
+  const pax=Math.min(modelOf(b.model).seats, r.demand);
+  const unmet=Math.max(0, r.demand-pax);
+  S.routes=S.routes.map(x=>x.id===r.id?{...x, started:true}:x);
+  S.money-=cost.total;
+  b.fuel=Math.max(0,b.fuel-cost.liters);
+  b.trip={from:r.from,to:r.to,km:r.km,t:0,hours,pax,unmet,fare:r.fare,cost:cost.total,ferry:r.ferry,rid:r.id};
+  b.cond=Math.max(1,b.cond-r.km*0.03);
+  drv.fatigue=Math.min(100,drv.fatigue+r.km/18);
+  toast("🚌 "+b.name+" berangkat: "+cityN(r.from)+" → "+cityN(r.to)+" ("+pax+" penumpang)");
+  save(); closeModal(); render();
+}
+function finishTrip(b){
+  const t=b.trip, drv=drvById(b.driver);
+  const revenue=t.pax*t.fare;
+  const late = t.t > t.hours*1.15;
+  if(late){ S.stats.late++; S.rep=Math.max(0,S.rep-1); }
+  else { S.rep=Math.min(999,S.rep+1); }
+  S.money+=revenue; S.stats.trips++; S.stats.km+=t.km; S.stats.earned+=revenue; S.stats.riders+=t.pax;
+  drv.trips++; if(drv.trips%10===0&&drv.skill<5){drv.skill++;drv.salary=Math.round(250000*(1+(drv.skill-1)*0.25));}
+  const r=S.routes.find(x=>x.id===t.rid); if(r) r.done=true;
+  b.loc=t.to; b.trip=null;
+  toast("🚌 "+b.name+" sampai di "+cityN(t.to)+" · "+t.pax+" penumpang · "+fmt(revenue)+(late?" ⚠️ TERLAMBAT (rep -1)":" ✅ on-time"));
+  ensureRoutes(); save(); render();
+}
+
+/* ================= AKTIVITAS ================= */
+function refuel(id){const b=busById(id),m=modelOf(b.model);
+  const need=Math.max(0,m.tank-b.fuel), cost=need*FUEL_PRICE;
+  if(need<1) return toast("Tangki penuh!",1);
+  if(S.money<cost) return toast("BBM butuh "+fmt(cost)+" — kas kurang!",1);
+  S.money-=cost; b.fuel=m.tank; toast("⛽ "+b.name+" isi penuh: −"+fmt(cost)); save(); render();}
+function service(id){const b=busById(id);
+  const cost=(100-b.cond)*SERVICE_PER_PT;
+  if(b.cond>=99.5) return toast("Bus prima!",1);
+  if(b.trip) return toast("Bus sedang di jalan!",1);
+  if(S.money<cost) return toast("Servis "+fmt(cost)+" — kas kurang!",1);
+  S.money-=cost; b.cond=100; toast("🔧 "+b.name+" servis: −"+fmt(cost)); save(); render();}
+function hireDriver(){
+  if(S.money<HIRE_COST) return toast("Rekrut butuh "+fmt(HIRE_COST)+"!",1);
+  const used=S.drivers.map(d=>d.name);
+  const pool=DRIVER_POOL.filter(n=>!used.includes(n));
+  const name=pool.length?pool[Math.floor(Math.random()*pool.length)]:"Pak Baru "+(S.drivers.length+1);
+  const skill=1+Math.floor(Math.random()*2);
+  const d={id:S.nextId++,name,skill,fatigue:0,trips:0,salary:Math.round(250000*(1+(skill-1)*0.25)),bus:null};
+  S.money-=HIRE_COST;
+  const free=S.buses.find(b=>!b.driver&&!b.trip);
+  if(free){d.bus=free.id;free.driver=d.id}
+  S.drivers.push(d);
+  toast("👷 "+name+" bergabung!"+(free?" Tugas: "+free.name:" (menunggu bus)"));
+  save(); render();
+}
+function assignDriver(did,bid){
+  const d=drvById(did), b=busById(bid);
+  if(!d||!b||b.trip) return;
+  if(d.bus){const old=busById(d.bus); if(old) old.driver=null}
+  if(b.driver){const old=drvById(b.driver); if(old) old.bus=null}
+  d.bus=b.id; b.driver=d.id;
+  toast("🤝 "+d.name+" → "+b.name); save(); closeModal(); render();
+}
+function buyBus(mid){
+  const m=modelOf(mid);
+  if(S.money<m.price) return toast("Harga "+fmt(m.price)+" — kas kurang!",1);
+  const b={id:S.nextId++,model:mid,cond:100,fuel:m.tank*0.4,loc:"jakarta",name:"Bus "+String(S.nextId-1).padStart(2,"0"),driver:null,trip:null};
+  S.money-=m.price; S.buses.push(b);
+  const free=S.drivers.find(d=>!d.bus);
+  if(free){b.driver=free.id; free.bus=b.id}
+  toast("🎉 Beli "+m.n+" ("+m.seats+" kursi)!"+(free?" Sopir: "+free.name:" Butuh sopir — rekrut di Armada"));
+  save(); closeModal(); render();
+}
+function advanceDay(){
+  const pending=S.routes.filter(r=>!r.done).length;
+  if(pending>0) S.msgs.unshift("Rute sisa dibatalkan (permintaan hilang): "+pending);
+  S.day++; S.clock=6; S.routes=genRoutes(); S.routes.forEach(r=>r.done=false);
+  // pemulihan halus
+  S.buses.forEach(b=>{ if(b.trip){} });
+  toast("🌅 Hari "+S.day+" mulai: rute baru muncul.");
+  save(); render();
+}
+
+/* ================= TOAST & MODAL ================= */
+let toastTimer;
+function toast(msg,bad){
+  const t=$("toast"); t.firstElementChild.textContent=msg;
+  t.className=bad?"bad show":"show";
+  S.msgs.unshift((bad?"⚠️ ":"")+msg); if(S.msgs.length>30) S.msgs.length=30;
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className="",2600);
+}
+function openSheet(html){$("sheet").innerHTML=html;$("modal").className="open"}
+function closeModal(){$("modal").className=""}
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
+function busPicker(routeId){
+  const r=S.routes.find(x=>x.id===routeId); if(!r) return;
+  const el=S.buses.filter(b=>!b.trip && b.loc===r.from && b.driver && drvById(b.driver).fatigue<90 && b.cond>=15);
+  let inner="<b>"+cityN(r.from)+" → "+cityN(r.to)+"</b> ("+r.km+" km"+(r.ferry?" · feri":"")+")<br>"+
+    "<span class='sub'>Permintaan: "+r.demand+" penumpang · tarif/pax: "+fmt(r.fare)+" · lama ±"+Math.round(r.km/60)+" jam</span>";
+  if(!el.length){
+    inner+="<div class='empty'>Tidak ada bus siaga di kota ini. Cek Armada atau pilih rute lain.</div>";
+  } else {
+    for(const b of el){
+      const m=modelOf(b.model), cost=busCosts(b,r);
+      const pax=Math.min(modelOf(b.model).seats,r.demand);
+      const profit=pax*r.fare-cost.total;
+      inner+="<div class='pick' data-go='"+b.id+"' data-r='"+routeId+"'>"+
+        "<b>"+b.name+"</b> <span class='sub'>"+m.n+" · "+m.seats+" kursi</span><br>"+
+        "<span class='sub'>Kondisi "+Math.round(b.cond)+"% · BBM "+Math.round(b.fuel)+"L · Sopir: "+(b.driver?drvById(b.driver).name:"—")+"</span><br>"+
+        "<div class='row'><span>Penumpang terlayani</span><b>"+pax+" / "+r.demand+"</b></div>"+
+        "<div class='row'><span>Pendapatan</span><b>"+fmt(pax*r.fare)+"</b></div>"+
+        "<div class='row'><span>Biaya berangkat</span><b>"+fmt(cost.total)+"</b></div>"+
+        "<div class='row'><span>Untung bersih</span><b style='color:"+(profit>0?"#4ade80":"#fca5a5")+"'>"+fmt(profit)+"</b></div>"+
+        (b.seats<r.demand?"<div class='row'><span><span>Tidak terlayani</span><b>"+Math.max(0,r.demand-b.seats)+" pax</b></span></div>":"")+
+        "</div>";
+    }
+  }
+  openSheet("<h3>Pilih Bus <button class='close' onclick='closeModal()'>✕</button></h3>"+inner);
+}
+
+/* ================= GAMBUS BUS (SVG) ================= */
+function busSVG(mid,w){
+  const m=modelOf(mid), c=m.color, cd=m.color;
+  let s="<svg viewBox='0 0 160 70' width='"+(w||160)+"' xmlns='http://www.w3.org/2000/svg'>";
+  s+="<ellipse cx='80' cy='64' rx='70' ry='4' fill='#000' opacity='.25'/>";
+  // sasis
+  s+="<rect x='10' y='46' width='140' height='6' rx='3' fill='#334155'/>";
+  // roda
+  [[34,52],[126,52]].forEach(([hx,hy])=>{
+    s+="<circle cx='"+hx+"' cy='"+hy+"' r='11' fill='#0f172a' stroke='#475569' stroke-width='1.5'/>";
+    s+="<circle cx='"+hx+"' cy='"+hy+"' r='5' fill='#94a3b8'/>";
+  });
+  // badan
+  s+="<rect x='12' y='16' width='136' height='32' rx='6' fill='"+c+"' stroke='"+cd+"' stroke-width='1.5'/>";
+  // jendela
+  for(let i=0;i<6;i++) s+="<rect x='"+(22+i*20)+"' y='21' width='14' height='12' rx='3' fill='#bae6fd' opacity='.95'/>";
+  // pintu
+  s+="<rect x='138' y='22' width='10' height='24' rx='3' fill='#0f172a' opacity='.35'/>";
+  // lampu
+  s+="<circle cx='18' cy='50' r='3' fill='#fde68a'/><circle cx='140' cy='50' r='3' fill='#fca5a5'/>";
+  // ruang sopir
+  s+="<rect x='8' y='24' width='12' height='22' rx='4' fill='#0f172a' opacity='.35'/>";
+  s+="<text x='80' y='66' font-size='9' text-anchor='middle' fill='#9fb3c8'>"+m.n+"</text>";
+  s+="</svg>";
+  return s;
+}
+
+/* ================= RENDER ================= */
+let TAB="jadwal";
+function rankName(){let r=RANKS[0][1];for(const q of RANKS)if(S.rep>=q[0])r=q[1];return r}
+function render(){
+  $("money").textContent=Math.round(S.money).toLocaleString("id-ID");
+  $("day").textContent=S.day;
+  $("clock").textContent=String(Math.floor(S.clock)).padStart(2,"0")+":"+String(Math.floor(S.clock%1*60)).padStart(2,"0");
+  $("rep").textContent=S.rep; $("p-trucks").textContent=S.buses.length; $("p-drv").textContent=S.drivers.length;
+  $("p-run").textContent=S.routes.filter(r=>r.done).length+"/"+S.routes.length;
+  const locs=[...new Set(S.buses.filter(b=>!b.trip).map(b=>cityN(b.loc)))];
+  $("p-loc").textContent=locs.length?locs.join(", "):"semua di jalan";
+  $("rank").textContent=rankName();
+  const v=$("view"); v.innerHTML="";
+  if(TAB==="jadwal") rJadwal(v);
+  else if(TAB==="armada") rArmada(v);
+  else if(TAB==="peta") rPeta(v);
+  else rInfo(v);
+}
+function rJadwal(v){
+  const pending=S.routes.filter(r=>!r.done);
+  let html="<div class='card'><h3>🗓️ Jadwal Hari "+S.day+"</h3>"+
+    "<div class='row'><span>Rute siap dijalankan</span><b>"+pending.length+"</b></div>"+
+    "<div class='row'><span>Logika</span><b>Pilih rute → pilih bus → berangkat</b></div>"+
+    "<button class='btn violet' id='daybtn'>🌅 Mulai Hari "+(S.day+1)+(pending>0?" (rute sisa dibatalkan)":"")+"</button>"+
+    "</div>";
+  // rute
+  for(const r of S.routes){
+    const done=r.done;
+    const avail=S.buses.filter(b=>!b.trip&&b.loc===r.from&&b.driver&&drvById(b.driver).fatigue<90&&b.cond>=15);
+    const best=avail.length?Math.min.apply(null,avail.map(b=>{
+      const m=modelOf(b.model); const pax=Math.min(modelOf(b.model).seats,r.demand);
+      return pax*r.fare - busCosts(b,r).total;
+    })):null;
+    html+="<div class='route "+(done?"done":"")+"'>"+
+      "<div class='top'><span class='line'>"+cityN(r.from)+" → "+cityN(r.to)+" "+(r.ferry?"🛳️":"")+"</span>"+
+      (done?"<span class='badge ok'>SELESAI</span>":"<span class='badge info'>AKTIF</span>")+"</div>"+
+      "<div class='row'><span>Jarak</span><b>"+r.km+" km · ±"+Math.round(r.km/60)+" jam</b></div>"+
+      "<div class='row'><span>Permintaan / tarif pax</span><b>"+r.demand+" pax · "+fmt(r.fare)+"</b></div>"+
+      "<div class='row'><span>Untung bersih (bus terbaik)</span><b style='color:"+(best===null?"#8b96ad":(best>0?"#4ade80":"#fca5a5"))+"'>"+(best===null?"—":fmt(best))+"</b></div>"+
+      "<button class='btn blue small' data-pick='"+r.id+"' "+(done?"disabled":"")+">"+(done?"Selesai":(avail.length?"Pilih Bus 🚌":"Perlu bus di kota ini"))+"</button>"+
+      "</div>";
+  }
+  v.innerHTML=html;
+  $("daybtn").addEventListener("click",advanceDay);
+}
+function rArmada(v){
+  let html="";
+  for(const b of S.buses){
+    const m=modelOf(b.model), d=b.driver?drvById(b.driver):null;
+    const condB=b.cond>=60?"ok":b.cond>=30?"warn":"bad";
+    html+="<div class='card'>"+
+      "<h3>🚌 "+b.name+" <span class='badge "+(b.trip?"info":"ok")+"'>"+(b.trip?"DI JALAN":"SIAGA")+"</span>"+
+      "<span class='sub'>"+m.n+" · "+m.seats+" kursi</span></h3>"+
+      "<div style='background:linear-gradient(180deg,#0a1226,#101c38);border:1px solid #233456;border-radius:12px;padding:8px 10px 2px;margin-bottom:8px;text-align:center'>"+busSVG(b.model,170)+"</div>"+
+      "<div class='grid2'>"+
+      "<div class='statbox'><div class='lbl'>Kondisi</div><div class='val'><span class='badge "+condB+"'>"+Math.round(b.cond)+"%</span></div></div>"+
+      "<div class='statbox'><div class='lbl'>BBM</div><div class='val'><span class='badge '"+(b.fuel/m.tank>0.3?"ok":"warn")+"'>"+Math.round(b.fuel)+" / "+m.tank+" L</span></div></div>"+
+      "</div>"+
+      "<div class='row'><span>Sopir</span><b>"+(d?d.name+" (lelah "+Math.round(d.fatigue)+"%, skill "+d.skill+")":"— belum ada —")+"</b></div>"+
+      "<div class='row'><span>Position</span><b>"+cityN(b.loc)+"</b></div>"+
+      "<button class='btn blue small' data-assignpick='"+b.id+"' "+(b.trip?"disabled":"")+">👤 Sopir</button>"+
+      "<button class='btn blue small' data-refuel='"+b.id+"'>⛽ Isi Penuh (−"+fmt(Math.max(0,m.tank-b.fuel)*FUEL_PRICE)+")</button>"+
+      "<button class='btn amber small' data-service='"+b.id+"'>🔧 Servis (−"+fmt((100-b.cond)*SERVICE_PER_PT)+")</button>"+
+      "</div>";
+  }
+  html+="<div class='card'><h3>👷 Sopir</h3>";
+  for(const d of S.drivers){
+    const b=d.bus?busById(d.bus):null;
+    const busy=!!(b&&b.trip);
+    html+="<div style='border-top:1px solid rgba(255,255,255,.07);padding:8px 0 2px'>"+
+      "<div class='row'><span><b>"+d.name+"</b> <span class='badge "+(d.fatigue<50?"ok":d.fatigue<85?"warn":"bad")+"'>lelah "+Math.round(d.fatigue)+"%</span> <span class='badge vio'>skill "+d.skill+"</span><br><span class='sub'>"+(b?"🚌 "+b.name:"nganggur")+" · gaji/trip "+fmt(d.salary)+" · "+d.trips+" perjalanan</span></span></div>"+
+      "<button class='btn amber small' data-rest='"+d.id+"' "+(busy?"disabled":"")+">😴 Istirahat (−100rb)</button></div>";
+  }
+  html+="</div><div class='card'><h3>🏬 Beli Bus</h3>";
+  for(const m of MODELS){
+    html+="<div style='border-top:1px solid rgba(255,255,255,.07);padding:9px 0 3px'>"+
+      "<div class='row'><span><b>"+m.n+"</b>"+(m.used?" <span class='badge warn'>bekas</span>":"")+"<br><span class='sub'>"+m.seats+" kursi · "+m.eff.toFixed(1)+" L/km · "+m.speed+" km/j · tangki "+m.tank+"L</span></span>"+
+      "<b style='color:#6ee7b7'>"+fmt(m.price)+"</b></div>"+
+      "<div style='text-align:center;padding:4px 0'>"+busSVG(m.id,150)+"</div>"+
+      "<button class='btn blue small' data-buy='"+m.id+"'>Beli</button></div>";
+  }
+  html+="</div>";
+  v.innerHTML=html;
+}
+function rPeta(v){
+  let html="<div id='mapwrap'>"+mapSVG()+"</div>";
+  html+="<div class='card'><h3>📊 Statistik</h3><div class='grid2'>"+
+    "<div class='statbox'><div class='lbl'>Perjalanan</div><div class='val'>"+S.stats.trips+"</div></div>"+
+    "<div class='statbox'><div class='lbl'>Penumpang</div><div class='val'>"+S.stats.riders.toLocaleString("id-ID")+"</div></div>"+
+    "<div class='statbox'><div class='lbl'>Total KM</div><div class='val'>"+S.stats.km.toLocaleString("id-ID")+"</div></div>"+
+    "<div class='statbox'><div class='lbl'>Terlambat</div><div class='val'>"+S.stats.late+"</div></div>"+
+    "</div></div>";
+  v.innerHTML=html;
+}
+function rInfo(v){
+  let html="<div class='card'><h3>🎮 Cara Bermain</h3>"+
+    "<div class='logitem'>1. Di tab Jadwal, pilih rute → pilih bus → berangkat. Biaya (BBM, tol, sopir) dipotong saat berangkat.</div>"+
+    "<div class='logitem'>2. Penumpang yang dilayani = min(kursi, permintaan). Kursi kecil = ada penumpang terpendam.</div>"+
+    "<div class='logitem'>3. Sampai tujuan → bayar. On-time = reputasi naik; terlambat = reputasi turun.</div>"+
+    "<div class='logitem'>4. Rute baru tiap hari. Jalankan semua rute untuk buka hari baru.</div>"+
+    "<div class='logitem'>5. Beli bus lebih besar & rekrut sopir untuk menangani permintaan besar.</div></div>";
+  html+="<div class='card'><h3>📰 Log Perusahaan</h3>"+S.msgs.slice(0,15).map(m=>"<div class='logitem'>"+m+"</div>").join("")+"</div>";
+  html+="<div class='card'><h3>⚙️ Pengaturan</button>"+
+    "<button class='btn blue' data-rename='1'>✏️ Ganti Nama Perusahaan</button>"+
+    "<button class='btn blue' data-export='1'>📤 Export Save</button>"+
+    "<button class='btn red' data-reset='1'>🗑️ Mulai Ulang</button></div>";
+  v.innerHTML=html;
+}
+function mapSVG(){
+  let svg="<svg viewBox='10 130 440 500' xmlns='http://www.w3.org/2000/svg'>";
+  svg+="<defs><radialGradient id='sea' cx='50%' cy='35%'><stop offset='0%' stop-color='#0e2a52'/><stop offset='100%' stop-color='#081428'/></radialGradient></defs>";
+  svg+="<rect width='637' height='286' fill='url(#sea)'/>";
+  for(const d of MAP_OTH) svg+="<path d='"+d+"' fill='#132c47' stroke='#1e3d5f' stroke-width='0.8' opacity='0.9'/>";
+  for(const d of MAP_IDN) svg+="<path d='"+d+"' fill='#1d4d2f' stroke='#2f7a4a' stroke-width='1' opacity='0.95'/>";
+  // bus aktif
+  for(const b of S.buses){
+    if(!b.trip) continue;
+    const A=CITIES[b.trip.from], B=CITIES[b.trip.to];
+    const p=Math.min(1,b.trip.t/b.trip.hours);
+    const px=A.x+(B.x-A.x)*p, py=A.y+(B.y-A.y)*p;
+    svg+="<line x1='"+A.x+"' y1='"+A.y+"' x2='"+B.x+"' y2='"+B.y+"' stroke='#fbbf24' stroke-width='2' stroke-dasharray='6 5' opacity='.75'/>";
+    svg+="<text x='"+px+"' y='"+(py+4)+"' font-size='14' text-anchor='middle'>🚌</text>";
+  }
+  for(const k in CITIES){
+    const c=CITIES[k];
+    const has=S.buses.some(b=>b.loc===k&&!b.trip);
+    if(has) svg+="<circle class='pulse' cx='"+c.x+"' cy='"+c.y+"' r='8' fill='none' stroke='#34d399' stroke-width='2'/>";
+    svg+="<circle cx='"+c.x+"' cy='"+c.y+"' r='"+(has?6:4.5)+"' fill='"+(has?"#34d399":"#fca5a5")+"' stroke='#fff' stroke-width='1.3'/>";
+    svg+="<text x='"+(c.x+c.ldx)+"' y='"+(c.y+c.ldy)+"' font-size='9' fill='#dbe7ff' font-weight='700' text-anchor='"+c.la+"' stroke='#081428' stroke-width='2.6' paint-order='stroke'>"+c.sn+"</text>";
+  }
+  svg+="</svg>";
+  return svg+"<div class='maplegend'><span>🟢 ada bus siaga</span><span>🔴 kota lain</span><span>🚌 rute berjalan</span><span>🛳️ feri</span></div>";
+}
+
+/* ================= EVENTS ================= */
+document.querySelector("nav").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); TAB=b.dataset.tab; render();
+});
+document.addEventListener("click",e=>{
+  const el=e.target, q=sel=>el.closest(sel); let n;
+  if(n=q("[data-pick]")) busPicker(+n.dataset.pick);
+  else if(n=q("[data-go]")) startRoute(+n.dataset.r,+n.dataset.go);
+  else if(n=q("[data-assignpick]")){ const b=busById(+n.dataset.assignpick);
+    openSheet("<h3>Tugaskan Sopir <button class='close' onclick='closeModal()'>✕</button></h3>"+
+      S.drivers.map(d=>{const busy=!!(d.bus&&busById(d.bus)&&busById(d.bus).trip); return "<div class='pick "+(busy&&d.bus!==+n.dataset.assignpick?"dis":"")+"' data-assign='"+d.id+"' data-t='"+n.dataset.assignpick+"'><b>"+d.name+"</b> <span class='badge "+(d.fatigue<50?"ok":d.fatigue<85?"warn":"bad")+"'>lelah "+Math.round(d.fatigue)+"%</span><br><span class='sub'>"+(d.bus?busById(d.bus).name:"nganggur")+" · gaji/trip "+fmt(d.salary)+"</span></div>";}).join("")+
+      "</div>"); }
+  else if(n=q("[data-assign]")) assignDriver(+n.dataset.assign,+n.dataset.t);
+  else if(n=q("[data-refuel]")) refuel(+n.dataset.refuel);
+  else if(n=q("[data-service]")) service(+n.dataset.service);
+  else if(n=q("[data-rest]")) rest(+n.dataset.rest);
+  else if(n=q("[data-buy]")) buyBus(n.dataset.buy);
+  else if(n=q("[data-rename]")){ const val=prompt("Nama perusahaan baru:",S.company); if(val&&val.trim()){S.company=val.trim().slice(0,28);save();render();} }
+  else if(n=q("[data-export]")){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"})); a.download="bus-nusantara-save.json"; a.click(); }
+  else if(n=q("[data-reset]")){ if(confirm("Mulai ulang? Semua progres hilang!")){ localStorage.removeItem(SKEY); S=fresh(); save(); toast("Game direset."); render(); } }
+});
+
+function rest(did){
+  const d=drvById(did); if(!d) return;
+  if(d.fatigue<=5) return toast(d.name+" masih segar!",1);
+  const b=d.bus?busById(d.bus):null;
+  if(b&&b.trip) return toast("Sedang di jalan!",1);
+  if(S.money<100000) return toast("Kas kurang untuk istirahat!",1);
+  S.money-=100000; d.fatigue=Math.max(0,d.fatigue-55);
+  toast("😴 "+d.name+" istirahat; kelelahan −55"); save(); render();
+}
+
+/* ================= TICK ================= */
+let last=Date.now();
+setInterval(()=>{
+  const now=Date.now(), dt=(now-last)/1000; last=now;
+  const gh=dt/3; // 1 jam game = 3 detik
+  let changed=false;
+  for(const b of S.buses){
+    if(b.trip){
+      b.trip.t+=gh; changed=true;
+      if(b.trip.t>=b.trip.hours) finishTrip(b);
+    }
+  }
+  for(const d of S.drivers){
+    const b=d.bus?busById(d.bus):null;
+    if(!b||!b.trip){ if(d.fatigue>0){ d.fatigue=Math.max(0,d.fatigue-2*gh); changed=true; } }
+  }
+  S.clock+=gh;
+  if(S.clock>=24){ S.clock-=24; changed=true; }
+  if(changed && (TAB==="jadwal"||TAB==="peta")) render();
+},500);
+setInterval(save,10000);
+ensureRoutes();
+render();
+</script>
+</body>
+</html>
