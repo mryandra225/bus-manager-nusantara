@@ -88,6 +88,12 @@ nav button.active{color:#6ee7b7}
 nav .ic{font-size:17px;line-height:1}
 .maplegend{display:flex;gap:10px;font-size:10px;color:#9db8d9;padding:8px 12px;border-top:1px solid #1e4d7a;flex-wrap:wrap}
   .pulse{animation:pulse 1.6s ease-out infinite}
+  #mapwrap svg{width:100%;height:auto;display:block}
+  .snd{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:20px;padding:4px 10px;font-size:12px;cursor:pointer}
+  .live{stroke-dasharray:10 6;animation:dash 1s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-32}}
+  .busmove{animation:bob 1s ease-in-out infinite alternate}
+  @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
   @keyframes pulse{0%{opacity:.9}70%{opacity:.15}100%{opacity:0}}
 </style>
 </head>
@@ -96,6 +102,7 @@ nav .ic{font-size:17px;line-height:1}
   <div class="hdr-top">
     <div class="logo">🚌 BUS MANAGER NUSANTARA</div>
     <div class="rankpill" id="rank">Operator Kecil</div>
+    <button id="sndBtn" class="snd" data-snd='1' title="Bunyi">🔊</button>
   </div>
   <div class="hdr-mid">
     <div class="money">Rp <span id="money">0</span></div>
@@ -135,6 +142,33 @@ const HIRE_COST = 4000000, SERVICE_PER_PT = 500000, FERRY_COST = 400000, FERRY_H
 const fmt = n => "Rp " + Math.round(n).toLocaleString("id-ID");
 const fmtK = n => n>=1e9?(n/1e9).toFixed(2).replace(".",",")+" M":n>=1e6?(n/1e6).toFixed(1).replace(".",",")+" jt":Math.round(n/1e3)+" rb";
 
+/* ================= AUDIO (WebAudio, tanpa file suara) ================= */
+const AC=window.AudioContext||window.webkitAudioContext;
+let actx=null, muted=+(localStorage.getItem("bus_muted")||"0")===1;
+function ac(){ if(!actx) actx=new AC(); if(actx.state==="suspended") actx.resume(); return actx; }
+function tone(freq,dur=0.12,type="sine",vol=0.12,delay=0){
+  if(muted) return;
+  try{
+    const c=ac(), t0=c.currentTime+delay;
+    const o=c.createOscillator(), g=c.createGain();
+    o.type=type; o.frequency.setValueAtTime(freq,t0);
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(vol,t0+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0+dur+0.03);
+  }catch(e){}
+}
+function sfx(name){
+  if(muted) return;
+  if(name==="depart"){ tone(440,0.1,"square",0.06); tone(620,0.12,"square",0.06,0.09); }
+  else if(name==="ok"){ tone(523,0.09,"sine",0.1); tone(659,0.09,"sine",0.1,0.08); tone(784,0.14,"sine",0.1,0.16); }
+  else if(name==="late"){ tone(200,0.16,"sawtooth",0.07); tone(160,0.2,"sawtooth",0.07,0.14); }
+  else if(name==="err"){ tone(150,0.16,"square",0.07); }
+  else if(name==="buy"){ tone(392,0.09,"triangle",0.1); tone(523,0.09,"triangle",0.1,0.08); tone(659,0.14,"triangle",0.1,0.16); }
+  else if(name==="day"){ tone(523,0.1,"sine",0.1); tone(659,0.1,"sine",0.1,0.1); tone(784,0.1,"sine",0.1,0.2); tone(1046,0.18,"sine",0.1,0.3); }
+}
+
 /* ================= STATE ================= */
 let S;
 const SKEY="bus-nusantara-v1";
@@ -150,6 +184,7 @@ function fresh(){
       {id:1,name:"Pak Budi",skill:1,fatigue:0,trips:0,salary:250000,bus:1},
       {id:2,name:"Pak Slamet",skill:1,fatigue:0,trips:0,salary:250000,bus:2}
     ],
+mode:"latih", bonus:false,
     routes:[], dayTimer:0,
     stats:{trips:0,km:0,earned:0,riders:0,late:0},
     msgs:["Selamat datang! Jalankan rute di tab Jadwal untuk memanen penumpang. 🚌"]
@@ -167,13 +202,13 @@ const isFerry=(a,b)=>CITIES[a].isl!==CITIES[b].isl;
 function dist(a,b){const A=CITIES[a],B=CITIES[b];return Math.max(30,Math.round(Math.hypot(A.x-B.x,A.y-B.y)*1.35))}
 
 /* ================= RUTE HARIAN ================= */
-function genRoutes(){
+function genRoutes(n){
   const keys=Object.keys(CITIES);
   const idle=S.buses.filter(b=>!b.trip && b.driver);
   const origins=(idle.length? [...new Set(idle.map(b=>b.loc))] : keys);
   const out=[];
-  const n=6;
-  for(let i=0;i<n;i++){
+  const count=n||6;
+  for(let i=0;i<count;i++){
     const from=origins[Math.floor(Math.random()*origins.length)];
     const others=keys.filter(k=>k!==from);
     const to=others[Math.floor(Math.random()*others.length)];
@@ -184,7 +219,16 @@ function genRoutes(){
   }
   return out;
 }
-function ensureRoutes(){ while(S.routes.length<6) S.routes.push(genRoutes()[0]); }
+function ensureRoutes(){
+  const target=(S.mode==="tantangan"?10:6);
+  while(S.routes.length<target) S.routes.push(genRoutes(1)[0]);
+}
+function startTantangan(){
+  if(S.mode==="tantangan") return toast("Tantangan sudah aktif — selesaikan 10 rute!",1);
+  S.mode="tantangan"; S.bonus=false; S.routes=genRoutes(10);
+  toast("⚔️ Tantangan: 10 rute! Selesaikan semuanya untuk bonus Rp 1.500.000.");
+  sfx("day"); save(); render();
+}
 
 /* ================= KONSENTRI & PERJALANAN ================= */
 function busCosts(bus,c){
@@ -222,6 +266,7 @@ function startRoute(routeId,busId){
   b.cond=Math.max(1,b.cond-r.km*0.03);
   drv.fatigue=Math.min(100,drv.fatigue+r.km/18);
   toast("🚌 "+b.name+" berangkat: "+cityN(r.from)+" → "+cityN(r.to)+" ("+pax+" penumpang)");
+  sfx("depart");
   save(); closeModal(); render();
 }
 function finishTrip(b){
@@ -234,7 +279,12 @@ function finishTrip(b){
   drv.trips++; if(drv.trips%10===0&&drv.skill<5){drv.skill++;drv.salary=Math.round(250000*(1+(drv.skill-1)*0.25));}
   const r=S.routes.find(x=>x.id===t.rid); if(r) r.done=true;
   b.loc=t.to; b.trip=null;
-  toast("🚌 "+b.name+" sampai di "+cityN(t.to)+" · "+t.pax+" penumpang · "+fmt(revenue)+(late?" ⚠️ TERLAMBAT (rep -1)":" ✅ on-time"));
+  let bonusMsg="";
+  if(S.mode==="tantangan" && !S.bonus && S.routes.every(x=>x.done)){
+    S.money+=1500000; S.bonus=true; bonusMsg=" · ⚔️ BONUS +Rp 1.500.000";
+  }
+  toast("🚌 "+b.name+" sampai di "+cityN(t.to)+" · "+t.pax+" penumpang · "+fmt(revenue)+(late?" ⚠️ TERLAMBAT (rep -1)":" ✅ on-time")+bonusMsg);
+  sfx(late?"late":"ok");
   ensureRoutes(); save(); render();
 }
 
@@ -285,7 +335,8 @@ function buyBus(mid){
 function advanceDay(){
   const pending=S.routes.filter(r=>!r.done).length;
   if(pending>0) S.msgs.unshift("Rute sisa dibatalkan (permintaan hilang): "+pending);
-  S.day++; S.clock=6; S.routes=genRoutes(); S.routes.forEach(r=>r.done=false);
+  S.mode="latih"; S.bonus=false;
+  S.day++; S.clock=6; S.routes=genRoutes(6); S.routes.forEach(r=>r.done=false);
   // pemulihan halus
   S.buses.forEach(b=>{ if(b.trip){} });
   toast("🌅 Hari "+S.day+" mulai: rute baru muncul.");
@@ -380,6 +431,9 @@ function rJadwal(v){
     "<div class='row'><span>Rute siap dijalankan</span><b>"+pending.length+"</b></div>"+
     "<div class='row'><span>Logika</span><b>Pilih rute → pilih bus → berangkat</b></div>"+
     "<button class='btn violet' id='daybtn'>🌅 Mulai Hari "+(S.day+1)+(pending>0?" (rute sisa dibatalkan)":"")+"</button>"+
+    (S.mode==="tantangan"
+        ? "<div class='row' style='margin-top:8px'><span>Mode</span><b><span class='badge vio'>⚔️ Tantangan</span> · "+(S.routes.filter(r=>!r.done).length)+" rute lagi · bonus Rp 1.500.000</b></div>"
+        : "<button class='btn amber small' data-tantangan='1' style='margin-top:8px'>⚔️ Mulai Tantangan: 10 rute + bonus 1,5jt</button>")+
     "</div>";
   // rute
   for(const r of S.routes){
@@ -465,7 +519,7 @@ function rInfo(v){
   v.innerHTML=html;
 }
 function mapSVG(){
-  let svg="<svg viewBox='10 130 440 500' xmlns='http://www.w3.org/2000/svg'>";
+  let svg="<svg viewBox='0 0 637 286' xmlns='http://www.w3.org/2000/svg'>";
   svg+="<defs><radialGradient id='sea' cx='50%' cy='35%'><stop offset='0%' stop-color='#0e2a52'/><stop offset='100%' stop-color='#081428'/></radialGradient></defs>";
   svg+="<rect width='637' height='286' fill='url(#sea)'/>";
   for(const d of MAP_OTH) svg+="<path d='"+d+"' fill='#132c47' stroke='#1e3d5f' stroke-width='0.8' opacity='0.9'/>";
@@ -476,8 +530,8 @@ function mapSVG(){
     const A=CITIES[b.trip.from], B=CITIES[b.trip.to];
     const p=Math.min(1,b.trip.t/b.trip.hours);
     const px=A.x+(B.x-A.x)*p, py=A.y+(B.y-A.y)*p;
-    svg+="<line x1='"+A.x+"' y1='"+A.y+"' x2='"+B.x+"' y2='"+B.y+"' stroke='#fbbf24' stroke-width='2' stroke-dasharray='6 5' opacity='.75'/>";
-    svg+="<text x='"+px+"' y='"+(py+4)+"' font-size='14' text-anchor='middle'>🚌</text>";
+    svg+="<line id='bl-"+b.id+"' x1='"+A.x+"' y1='"+A.y+"' x2='"+B.x+"' y2='"+B.y+"' stroke='#fbbf24' stroke-width='2' class='live' opacity='.85'/>";
+    svg+="<text id='bm-"+b.id+"' class='busmove' x='"+px+"' y='"+(py+4)+"' font-size='14' text-anchor='middle'>🚌</text>";
   }
   for(const k in CITIES){
     const c=CITIES[k];
@@ -488,6 +542,20 @@ function mapSVG(){
   }
   svg+="</svg>";
   return svg+"<div class='maplegend'><span>🟢 ada bus siaga</span><span>🔴 kota lain</span><span>🚌 rute berjalan</span><span>🛳️ feri</span></div>";
+}
+function updateMarkers(){
+  if(TAB!=="peta") return;
+  for(const b of S.buses){
+    if(!b.trip) continue;
+    const el=document.getElementById("bm-"+b.id);
+    if(!el) continue;
+    const A=CITIES[b.trip.from], B=CITIES[b.trip.to];
+    const p=Math.min(1,b.trip.t/b.trip.hours);
+    el.setAttribute("x", A.x+(B.x-A.x)*p);
+    el.setAttribute("y", A.y+(B.y-A.y)*p+4);
+  }
+  const clk=document.getElementById("clock");
+  if(clk) clk.textContent=String(Math.floor(S.clock)).padStart(2,"0")+":"+String(Math.floor(S.clock%1*60)).padStart(2,"0");
 }
 
 /* ================= EVENTS ================= */
@@ -512,6 +580,8 @@ document.addEventListener("click",e=>{
   else if(n=q("[data-rename]")){ const val=prompt("Nama perusahaan baru:",S.company); if(val&&val.trim()){S.company=val.trim().slice(0,28);save();render();} }
   else if(n=q("[data-export]")){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"})); a.download="bus-nusantara-save.json"; a.click(); }
   else if(n=q("[data-reset]")){ if(confirm("Mulai ulang? Semua progres hilang!")){ localStorage.removeItem(SKEY); S=fresh(); save(); toast("Game direset."); render(); } }
+  else if(n=q("[data-snd]")){ muted=!muted; localStorage.setItem("bus_muted",muted?"1":"0"); const btn=$("sndBtn"); if(btn) btn.textContent=muted?"🔇":"🔊"; if(!muted) sfx("ok"); }
+  else if(n=q("[data-tantangan]")) startTantangan();
 });
 
 function rest(did){
@@ -542,10 +612,12 @@ setInterval(()=>{
   }
   S.clock+=gh;
   if(S.clock>=24){ S.clock-=24; changed=true; }
-  if(changed && (TAB==="jadwal"||TAB==="peta")) render();
+  if(TAB==="peta") updateMarkers();
+  else if(changed) render();
 },500);
 setInterval(save,10000);
 ensureRoutes();
+if($("sndBtn")) $("sndBtn").textContent=muted?"🔇":"🔊";
 render();
 </script>
 </body>
